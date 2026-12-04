@@ -2,6 +2,8 @@
 
 bytab 包含两个独立应用：Chrome 新标签页扩展和官方介绍网站。官网 Phase 1 基于 `_docs/design/ext_home/code.html` 实现沉浸式首页、功能 Dock、URL 驱动的 macOS 白板弹窗及各路由的 SSR SEO。
 
+Search the web using your browser's default search engine, or jump directly into your favorite AI tools.
+
 ## Project Structure
 
 ```text
@@ -114,7 +116,7 @@ pnpm --filter ./apps/web typecheck
 
 - 扩展生产目录：`apps/extension/dist/chrome-mv3/`。
 - 扩展开发目录：`apps/extension/dist/chrome-mv3-dev/`。
-- 扩展 ZIP：`apps/extension/dist/bytabextension-0.0.1-chrome.zip`，名称由 WXT 根据 Package 名和扩展版本自动生成。
+- 扩展 ZIP：`apps/extension/dist/bytabextension-0.0.2-chrome.zip`，名称由 WXT 根据 Package 名和扩展版本自动生成。
 - 官网生产目录：`apps/web/.output/`。当前使用 Nuxt 默认生产构建，可通过 `pnpm --filter ./apps/web preview` 本地预览。
 
 `node_modules/`、WXT 的 `.wxt/`、Nuxt 的 `.nuxt/`、扩展 `dist/` 和官网 `.output/` 均为生成文件，不能提交。环境变量、本地浏览器配置和 Cloudflare `.wrangler/` 也由根 `.gitignore` 排除。
@@ -129,7 +131,7 @@ pnpm --filter ./apps/web typecheck
 
 开发时也可以手动加载 `apps/extension/dist/chrome-mv3-dev/`，并保持 `pnpm dev:ext` 运行。如 Chrome 安装路径无法识别，可按 [WXT 浏览器启动配置](https://wxt.dev/guide/essentials/config/browser-startup.html) 在 `apps/extension/web-ext.config.ts` 中设置本机路径；此文件不提交。
 
-扩展通过 `apps/extension/entrypoints/newtab/index.html` 使用 WXT 原生 New Tab 入口，WXT 自动生成 `chrome_url_overrides.newtab`。扩展名称、版本、Chrome 目标、Manifest V3 和权限集中在 `apps/extension/wxt.config.ts`，不手工维护独立的 `manifest.json`。生产权限仅为 `bookmarks`；WXT 开发模式可能自动添加热更新所需权限。
+扩展通过 `apps/extension/entrypoints/newtab/index.html` 使用 WXT 原生 New Tab 入口，WXT 自动生成 `chrome_url_overrides.newtab`。扩展名称、版本、Chrome 目标、Manifest V3 和权限集中在 `apps/extension/wxt.config.ts`，不手工维护独立的 `manifest.json`。生产权限为 `bookmarks`、`storage`、`sessions`、`scripting` 和 `search`，可选站点权限仅限 Gemini；WXT 开发模式可能自动添加热更新所需权限。
 
 ## Deployment
 
@@ -159,11 +161,11 @@ BYTAB_TEST_BASE_URL=https://bytab.dev NUXT_PUBLIC_SITE_URL=https://bytab.dev pnp
 
 ### 扩展 Prompt Bar V1
 
-扩展首页使用 `ExtensionPromptBar.vue`，官网继续使用原有 `PromptBar.vue` 预览，不加载 Chrome 书签或设置。输入框尺寸保持不变，支持粘贴多行内容及 Shift+Enter 换行。
+扩展首页使用 `ExtensionPromptBar.vue`，官网继续使用`PromptPreview.vue` 预览，不加载 Chrome 书签或设置。输入框尺寸保持不变，支持粘贴多行内容及 Shift+Enter 换行。
 
-- `utils/promptProviders.ts`：维护 Provider 名称、图标、分组、启用状态和可信 URL。ChatGPT 使用 `?prompt=`，Claude 使用 `/new?q=`，Grok 使用 `?q=`，Google/Bing 使用 `/search?q=`；统一 trim 后 encodeURIComponent。Gemini 显示 Coming Soon 且禁用。
-- `composables/usePromptProvider.ts`、`utils/storage.ts`：复用本地存储机制，保存 `bytab.promptProvider`，恢复并同步跨标签页选择，缺失或无效值回退 ChatGPT。
-- `composables/usePromptNavigation.ts`：复用 `openWebsite` 在新标签页打开 URL；最近打开仅保存 Provider 首页，不保存 Prompt、查询 URL，也不写剪贴板。
+- 每个新标签页默认选中 Default Search。`utils/webSearch.ts` 通过 Chrome Search API 在新标签页打开结果，Chrome 使用提交时的默认搜索引擎。
+- `composables/usePromptProvider.ts` 只迁移 `chrome.storage.local` 中失效的 `bytab.promptProvider`。有效 AI 偏好保留，当前标签页的选择独立。
+- `utils/promptProviders.ts` 维护 AI 入口。主动选择 ChatGPT、Claude 或 Grok 后，提交会打开带编码提示词的服务地址；最近打开仅保存该服务首页。Gemini 使用可选站点授权预填，拒绝授权后沿用复制提示词流程。
 - `utils/promptBookmarks.ts`：复用 `useBookmarks` 已有 `catalog.searchIndex`，按标题完全匹配、标题前缀、标题包含、URL 包含排序，同级保持 Chrome 原顺序；最多六条，只接受 HTTP/HTTPS。
 - `components/home/ExtensionPromptBar.vue`、`PromptProviderIcon.vue`：扩展专用菜单、图标、候选浮层及交互。`pages/HomePage.vue` 传入现有索引，未增加书签读取实例。
 
@@ -176,12 +178,13 @@ pnpm compile
 pnpm test
 pnpm build
 pnpm test:prompt:browser
+pnpm test:search:browser
 pnpm test:browser
 ```
 
 浏览器测试复用可用的 Playwright，可通过 `BYTAB_PLAYWRIGHT_MODULE` 指定模块路径，通过 `BYTAB_CHROMIUM_EXECUTABLE` 指定支持加载扩展的 Chromium/Chrome for Testing。项目没有配置 Lint 脚本。
 
-`tests/prompt.test.mjs` 验证 Provider 白名单、编码和搜索排序。`tests/prompt.browser.mjs` 使用独立临时浏览器资料和真实 Chrome 书签 API，覆盖八个关键键盘场景、点击、跨标签页持久化、数据更新、危险协议、响应式布局。它捕获 `chrome.tabs.create` 的真实参数并创建空白标签页，阻止测试文本发往第三方；因此验证的是扩展提交的 URL，不代表 AI 网站已成功预填或 Google/Bing 已渲染结果。IME 验证为组合事件模拟，仍需真实中文输入法验收。第三方登录跳转、风控、URL 参数支持及最终发送行为由目标网站决定；bytab 不注入脚本、不点击发送、不调用 API，权限保持 `bookmarks`、`storage`、`sessions`。
+`tests/prompt.test.mjs` 和 `tests/prompt.browser.mjs` 覆盖搜索与 AI 分派、书签排序、选择和升级兼容性。浏览器回归使用独立资料和测试文本。真实输入法、第三方登录态和原生权限弹窗需另行验收。
 
 测试结果及截图输出在 `apps/extension/.output/prompt-verification` 和 `apps/extension/.output/bookmark-verification`。重新构建后的加载目录为 `apps/extension/dist/chrome-mv3`。
 
@@ -206,7 +209,7 @@ Settings 打开的现有设置弹窗为 Appearance，新增 Dock Position（Bott
 - `utils/appearance.ts`、`composables/useBackground.ts`：在原有 `bytab.background` 对象内扩展 `dockPosition`，缺失或无效值回退 bottom。背景和位置通过同一 Web Lock 读取最新数据后合并写入，保留未知字段和自定义壁纸；保存失败回滚位置，不新建独立 Dock 存储。
 - `utils/dockBounds.ts`、`composables/useDraggableShortcutBar.ts`、`components/home/ShortcutsPanel.vue`：方向变化或窗口缩放后重算拖动安全边界，不重写用户已保存的坐标。
 - `components/home/ExtensionPromptBar.vue`：候选面板可用高度按实际停靠边避让；输入与导航规则保持一致。
-- `components/home/PromptProviderIcon.vue`、`assets/providers/*`：ChatGPT、Claude、Grok、Gemini、Google、Bing 全部使用官方来源素材，离线打包，无运行时 Logo 网络请求。具体来源和校验值见 `assets/providers/README.md`。
+- `components/home/PromptProviderIcon.vue`、`assets/providers/*`：ChatGPT、Claude、Grok、Gemini 的图标使用官方来源素材，离线打包，无运行时 Logo 网络请求。具体来源和校验值见 `assets/providers/README.md`。
 - `tests/appearance.test.mjs`、`tests/dock.browser.mjs`、`package.json`：旧版兼容和四向浏览器验收，命令 `pnpm test:dock:browser`，截图与结果在 `.output/dock-verification`。
 
 Dock 原实现按 Chrome 原生书签顺序显示，没有 Dock 图标拖动排序能力；本轮不新增该功能，验收验证切换方向不会修改书签树和排序。快捷方式自身的拖动、固定和文件夹管理继续保留。未修改官网的 Dock 布局。

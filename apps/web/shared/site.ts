@@ -37,7 +37,7 @@ export const siteFeatures = [
     path: '/features/search-launcher',
     title: 'Search & Quick Launch',
     seoTitle: 'AI Prompt Bar & Quick Search for Chrome | bytab',
-    seoDescription: 'Launch ChatGPT, Claude, Grok, Gemini, Google, or Bing from your Chrome new tab. Send prompts directly to the service you choose.',
+    seoDescription: "Search the web using your browser's default search engine, or jump directly into your favorite AI tools.",
   },
   {
     id: 'appearance', label: 'Appearance', icon: 'settings',

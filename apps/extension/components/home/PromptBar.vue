@@ -10,18 +10,18 @@ import PromptProviderIcon from './PromptProviderIcon.vue';
 const props = defineProps<{
   bookmarks?: BookmarkSearchEntry[];
   enabled?: boolean;
-  providerLoading?: boolean;
   busy?: boolean;
   feedback?: string;
   openBookmarkUrl?: (title: string, url: string) => Promise<void>;
 }>();
-const providerId = defineModel<PromptService>('provider', { default: 'chatgpt' });
+const providerId = defineModel<PromptService>('provider', { default: 'web-search' });
 const emit = defineEmits<{
   send: [service: PromptService, prompt: string];
   clearFeedback: [];
 }>();
 const provider = computed(() => promptProviders.find(item => item.id === providerId.value)!);
-const groups = ['AI Assistants', 'Web Search'] as const;
+const searchTooltip = "Search with your browser's default search engine.";
+const groups = ['Web Search', 'AI Assistants'] as const;
 const available = promptProviders.filter(item => item.enabled);
 const form = ref<HTMLFormElement | null>(null);
 const input = ref<HTMLTextAreaElement | null>(null);
@@ -33,7 +33,7 @@ const dismissed = ref(false);
 const composing = ref(false);
 let compositionEndedAt = -Infinity;
 const menuOpen = ref(false);
-const activeProvider = ref<PromptService>('chatgpt');
+const activeProvider = ref<PromptService>('web-search');
 const selectedBookmarkIndex = ref(-1);
 const bookmarkBusy = ref(false);
 const bookmarkError = ref('');
@@ -43,7 +43,7 @@ const busy = computed(() => props.busy || bookmarkBusy.value);
 const results = computed(() => props.bookmarks ? searchPromptBookmarks(props.bookmarks, prompt.value) : []);
 const visible = computed(() => focused.value && !dismissed.value && !menuOpen.value && results.value.length > 0);
 const message = computed(() => bookmarkError.value || props.feedback);
-const placeholder = computed(() => provider.value.group === 'Web Search' ? 'Search the web...' : 'Ask anything...');
+const placeholder = computed(() => provider.value.group === 'Web Search' ? 'Search bookmarks, the web, or ask AI...' : 'Ask anything...');
 const resultId = (entry: BookmarkSearchEntry) => `prompt-bookmark-${encodeURIComponent(entry.node.id)}`;
 const activeDescendant = computed(() => {
   const entry = visible.value ? results.value[selectedBookmarkIndex.value] : undefined;
@@ -88,7 +88,7 @@ function endComposition() {
 }
 
 function submitProvider() {
-  if (!props.enabled || isComposing() || busy.value || props.providerLoading || !prompt.value.trim()) return;
+  if (!props.enabled || isComposing() || busy.value || !prompt.value.trim()) return;
   dismissBookmarks();
   menuOpen.value = false;
   emit('send', providerId.value, prompt.value);
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
     <div class="prompt-actions">
       <div ref="selector" class="model-selector">
         <button ref="trigger" class="model-trigger" type="button" aria-label="Select provider" aria-haspopup="listbox"
-          aria-controls="home-provider-options" :aria-expanded="menuOpen" :disabled="providerLoading"
+          aria-controls="home-provider-options" :aria-expanded="menuOpen" :title="provider.id === 'web-search' ? searchTooltip : undefined"
           @click="menuOpen ? closeMenu() : openMenu()" @keydown.down.prevent="openMenu" @keydown.up.prevent="openMenu">
           <PromptProviderIcon :icon="provider.icon" />
           <span class="model-label">{{ provider.label }}</span><HomeIcon name="chevron" class="model-chevron" />
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
           <div v-for="group in groups" :key="group" role="group" :aria-label="group">
             <div class="provider-group-label" aria-hidden="true">{{ group }}</div>
             <button v-for="item in promptProviders.filter(item => item.group === group)" :key="item.id"
-              class="model-option" type="button" role="option" :data-provider="item.id" :disabled="!item.enabled"
+              class="model-option" type="button" role="option" :data-provider="item.id" :title="item.id === 'web-search' ? searchTooltip : undefined" :disabled="!item.enabled"
               :aria-disabled="!item.enabled" :aria-selected="providerId === item.id" :tabindex="activeProvider === item.id ? 0 : -1"
               @click="selectProvider(item.id)">
               <PromptProviderIcon :icon="item.icon" /><span class="provider-name">{{ item.label }}</span>
@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
       </div>
       <button class="prompt-send" type="submit" :title="enabled ? 'Open selected service' : 'Available in the Chrome extension'"
         :aria-label="enabled ? 'Open selected service' : 'Send prompt (available in the Chrome extension)'"
-        :disabled="!enabled || providerLoading || busy || composing || !prompt.trim()" :aria-busy="busy"><HomeIcon name="send" /></button>
+        :disabled="!enabled || busy || composing || !prompt.trim()" :aria-busy="busy"><HomeIcon name="send" /></button>
     </div>
     <div v-if="visible" id="prompt-bookmarks" class="prompt-bookmarks" role="listbox" aria-label="Matching bookmarks">
       <button v-for="(entry, index) in results" :id="resultId(entry)" :key="entry.node.id" class="prompt-bookmark"

@@ -455,8 +455,6 @@
 .model-avatar--gemini { background: #0071e3; }
 .model-avatar--claude { background: #d97757; }
 .model-avatar--grok { background: #1d1d1f; }
-.model-avatar--google { background: white; }
-.model-avatar--google .home-icon { width: 14px; height: 14px; }
 
 .model-chevron {
   width: 12px;

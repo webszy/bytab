@@ -64,7 +64,7 @@ watch(() => activeTooltip.value !== null, (open, _, onCleanup) => {
   <div class="homepage-intro">
     <component :is="showPageHeading ? 'h1' : 'p'" class="homepage-tagline">Chrome for browsing. bytab for bookmarks.</component>
     <p class="homepage-summary">
-      A liquid glass new tab for the Chrome bookmarks you already have. Browse saved pages, search locally, organize your favorite shortcuts, and jump into your preferred AI or search tool.
+      A liquid glass new tab for the Chrome bookmarks you already have. Browse saved pages, search locally, organize your favorite shortcuts, search the web with your default engine, or open an AI tool.
     </p>
     <div class="homepage-install-row">
       <a v-if="storeUrl" class="chrome-install" :href="storeUrl" target="_blank" rel="noopener noreferrer">

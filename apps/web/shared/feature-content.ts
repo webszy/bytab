@@ -72,7 +72,7 @@ export const featureContent = {
   },
   search: {
     heroTitle: 'AI Prompt Bar and Quick Search',
-    heroSubtitle: 'Choose an AI or search service in the Prompt Bar. bytab opens that service, which processes your request and runs any AI models.',
+    heroSubtitle: "Search the web using your browser's default search engine, or jump directly into your favorite AI tools.",
     modules: [
       {
         icon: 'bookmark',
@@ -82,7 +82,7 @@ export const featureContent = {
       {
         icon: 'globe',
         title: 'Search the Web',
-        description: 'Choose Google or Bing to open search results for your query in a new tab.',
+        description: 'Press Enter or click the submit button to open results in a new tab using your current Chrome default search engine.',
       },
       {
         icon: 'sparkle',

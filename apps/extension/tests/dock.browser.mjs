@@ -111,7 +111,7 @@ try {
   await second.waitForFunction(() => document.querySelector('.bookmark-dock').dataset.position === 'left');
   await second.close();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await dialog.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../assets/providers/google.png', import.meta.url)));
+  await dialog.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../public/icon-128.png', import.meta.url)));
   await page.waitForFunction(() => !document.querySelector('.home-dialog .dialog-button--primary').disabled);
   await dialog.getByRole('button', { name: 'Right', exact: true }).click();
   await dialog.getByRole('button', { name: 'Apply background', exact: true }).click();
@@ -126,10 +126,11 @@ try {
   record('cross-tab position sync, background draft/apply preserves position, position preserves custom wallpaper and other settings');
   await page.getByRole('button', { name: 'Select provider' }).click();
   const logos = page.locator('.extension-prompt .model-avatar img');
-  assert.ok(await logos.count() >= 6);
+  assert.equal(await logos.count(), 4);
+  assert.equal(await page.locator('[data-provider="web-search"] svg').count(), 1);
   await page.waitForFunction(() => [...document.querySelectorAll('.extension-prompt .model-avatar img')].every(img => img.complete && img.naturalWidth > 0));
   assert.equal(await logos.evaluateAll(images => images.every(img => img.complete && img.naturalWidth > 0 && (img.src.startsWith(location.origin) || img.src.startsWith('data:image/')))), true);
-  record('all six official provider logos load from bundled extension assets');
+  record('generic search icon and four AI logos load from bundled extension assets');
   assert.deepEqual(errors, []);
   await writeFile(path.join(output, 'results.json'), JSON.stringify({ checks, errors }, null, 2));
 } finally { await context.close(); await rm(profile, { recursive: true, force: true }); }

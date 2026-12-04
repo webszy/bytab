@@ -8,7 +8,7 @@ const base = new URL(process.env.BYTAB_TEST_BASE_URL || 'http://localhost:3001')
 const origin = resolveSiteOrigin(process.env.NUXT_PUBLIC_SITE_URL || '', base.origin);
 const storeUrl = resolveChromeWebStoreUrl(process.env.NUXT_PUBLIC_CHROME_WEB_STORE_URL ?? chromeWebStoreListingUrl);
 const tagline = 'Chrome for browsing. bytab for bookmarks.';
-const introduction = 'A liquid glass new tab for the Chrome bookmarks you already have. Browse saved pages, search locally, organize your favorite shortcuts, and jump into your preferred AI or search tool.';
+const introduction = 'A liquid glass new tab for the Chrome bookmarks you already have. Browse saved pages, search locally, organize your favorite shortcuts, search the web with your default engine, or open an AI tool.';
 const privacyNote = 'Local-first · No bookmark uploads · No account needed';
 const pages = [
   { path: '/', ...homepageSeo, heading: tagline, shell: true },
@@ -98,7 +98,7 @@ for (const page of pages) {
           url: canonical,
           applicationCategory: 'BrowserApplication',
           operatingSystem: 'Google Chrome',
-          softwareVersion: '0.0.1',
+          softwareVersion: '0.0.2',
           description: 'A liquid glass new tab for Chrome bookmarks, shortcuts, and quick AI and search access.',
           ...(storeUrl ? { downloadUrl: storeUrl } : {}),
           offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
@@ -133,7 +133,7 @@ for (const page of pages) {
     } else {
       assert.equal(installLink, undefined, `${page.path}: no install link for an invalid store URL`);
     }
-    assert.ok(html.includes('Ask anything...') && html.includes('aria-haspopup="dialog"') && text.includes('This website is a preview only.'));
+    assert.ok(html.includes('Search bookmarks, the web, or ask AI...') && html.includes('aria-haspopup="dialog"') && text.includes('This website is a preview only.'));
     assert.ok(!html.includes('id="home-prompt-input"') && !html.includes('aria-label="Select provider"'));
     assert.ok(html.includes('Frequent Shortcuts') && html.includes('Reset layout'), `${page.path}: extension shortcut bar`);
     const privacyDock = (html.match(/<a\b[^>]*>/g) || []).find(tag => attribute(tag, 'id') === 'dock-privacy');
@@ -170,7 +170,7 @@ for (const page of pages) {
     assert.ok(html.includes('href="/"'), `${page.path}: return home`);
     assert.ok(html.includes('href="/support"'), `${page.path}: Support navigation`);
     assert.ok(!text.includes('not yet confirmed') && !text.includes('not published in this version'));
-    assert.ok(html.includes('datetime="2026-11-19"') && text.includes('Last updated'));
+    assert.ok(html.includes('datetime="2026-12-04"') && text.includes('Last updated'));
     assert.ok(text.includes('SUN ZHENYU') && html.includes('href="mailto:szyszylife@gmail.com"'));
     for (const invented of ['privacy@', 'support@', 'Bytab Inc', 'Bytab, Inc', 'LLC', 'Ltd.', 'TODO', 'lorem', '[Company', 'Delaware']) {
       assert.ok(!text.includes(invented), `${page.path}: no invented detail ${invented}`);

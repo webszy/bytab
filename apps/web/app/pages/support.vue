@@ -27,13 +27,15 @@ const supportHref = `mailto:${supportEmail}?subject=${encodeURIComponent('bytab 
       <h3>How do I access my Chrome bookmarks?</h3>
       <p>bytab reads your existing Chrome bookmarks and displays them in your new tab. You don't need to import or upload anything.</p>
       <h3>How do I search my bookmarks?</h3>
-      <p>Use the bookmark search in the extension to quickly find pages you've already saved.</p>
+      <p>Type a title or URL in the Prompt Bar. Click a match, or select it with the arrow keys and press Enter.</p>
+      <h3>Which search engine does bytab use?</h3>
+      <p>Each new tab starts with Default Search. Press Enter without selecting a bookmark to search with your current Chrome default search engine. Change it in Chrome settings. To use an AI tool, select it in the Prompt Bar before submitting.</p>
     </section>
 
     <section aria-labelledby="frequently-asked-questions">
       <h2 id="frequently-asked-questions">Frequently Asked Questions</h2>
       <h3>Is bytab free?</h3>
-      <p>Yes. bytab v0.0.1 is free to use.</p>
+      <p>Yes. bytab v0.0.2 is free to use.</p>
       <h3>Does bytab upload my bookmarks?</h3>
       <p>No. Your Chrome bookmarks are processed locally and are not uploaded to bytab servers.</p>
       <h3>Does bytab work without an account?</h3>

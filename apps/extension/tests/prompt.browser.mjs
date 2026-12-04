@@ -27,6 +27,11 @@ try {
     if (!globalThis.chrome?.tabs?.create) return;
     window.__promptTargets = [];
     const nativeCreate = chrome.tabs.create.bind(chrome.tabs);
+    chrome.search.query = async options => {
+      window.__promptTargets.push(options);
+      if (window.__failSearch) throw new Error('Search unavailable');
+      await nativeCreate({ url: 'about:blank' });
+    };
     chrome.tabs.create = options => {
       window.__promptTargets.push(options.url);
       // tabs.create can start navigation before Playwright attaches request routing.
@@ -52,12 +57,13 @@ try {
     const pending = context.waitForEvent('page', { timeout: 5000 });
     await action();
     const opened = await pending;
-    assert.equal(await page.evaluate(() => window.__promptTargets.at(-1)), expected);
+    assert.deepEqual(await page.evaluate(() => window.__promptTargets.at(-1)), expected);
     await opened.waitForLoadState('domcontentloaded');
     assert.equal(context.pages().length, before + 1, 'exactly one tab opened');
     await opened.close();
     await page.bringToFront();
   };
+  const search = text => ({ text, disposition: 'NEW_TAB' });
   const fixture = await page.evaluate(async () => {
     const root = (await chrome.bookmarks.getTree())[0].children[0];
     const folder = await chrome.bookmarks.create({ parentId: root.id, title: 'Prompt test' });
@@ -66,7 +72,7 @@ try {
       ['GitHub Docs', 'https://example.test/prefix'], ['GitHub', 'https://github.com/'],
       ['GitHub More 1', 'https://example.test/1'], ['GitHub More 2', 'https://example.test/2'],
       ['GitHub More 3', 'https://example.test/3'], ['GitHub More 4', 'https://example.test/4'],
-      ['中文测试', 'https://example.test/chinese'], ['GitHub unsafe', 'javascript:alert(1)'],
+      ['中文测试', 'https://www.bing.com/'], ['GitHub unsafe', 'javascript:alert(1)'],
     ];
     const entries = [];
     for (const [title, url] of definitions) entries.push(await chrome.bookmarks.create({ parentId: folder.id, title, url }));
@@ -78,8 +84,8 @@ try {
   assert.equal(await selected.count(), 0);
   assert.match(await options.first().textContent(), /^GitHubgithub.com/);
   assert.equal(requests.length, 0, 'local search makes no network requests');
-  await open(() => input.press('Enter'), 'https://chatgpt.com/?prompt=github');
-  record('1 default Enter opens ChatGPT with matches present and no default selection');
+  await open(() => input.press('Enter'), search('github'));
+  record('1 default Enter invokes Chrome Search with matches present and no default selection');
 
   await fill('github'); await countIs(6); await input.press('ArrowDown');
   assert.equal(await selected.count(), 1);
@@ -88,28 +94,28 @@ try {
 
   await fill('github'); await countIs(6); await options.first().hover();
   assert.equal(await selected.count(), 0);
-  await open(() => input.press('Enter'), 'https://chatgpt.com/?prompt=github');
+  await open(() => input.press('Enter'), search('github'));
   record('3 hover does not change default Enter');
 
   await fill('github'); await countIs(6); await input.press('ArrowDown');
-  await open(() => send.click(), 'https://chatgpt.com/?prompt=github');
+  await open(() => send.click(), search('github'));
   record('4 blue button ignores keyboard bookmark selection');
 
   await fill('github'); await countIs(6); await input.press('ArrowDown'); await input.press('Escape');
   await countIs(0); assert.equal(await input.inputValue(), 'github');
-  await open(() => input.press('Enter'), 'https://chatgpt.com/?prompt=github');
+  await open(() => input.press('Enter'), search('github'));
   record('5 Escape keeps text/provider and restores default Enter');
 
   await fill('github'); await countIs(6); await input.press('ArrowDown'); await input.press('x');
   await countIs(0); assert.equal(await input.getAttribute('aria-activedescendant'), null);
-  await open(() => input.press('Enter'), 'https://chatgpt.com/?prompt=githubx');
+  await open(() => input.press('Enter'), search('githubx'));
   record('6 changed input clears selection and no-match list is absent');
 
-  await fill('github'); await countIs(6); await input.press('ArrowDown'); await choose('google');
+  await fill('github'); await countIs(6); await input.press('ArrowDown'); await choose('claude');
   assert.equal(await selected.count(), 0);
-  assert.equal(await input.getAttribute('placeholder'), 'Search the web...');
-  await open(() => input.press('Enter'), 'https://www.google.com/search?q=github');
-  record('7 provider switch clears bookmark selection and Google opens search URL');
+  assert.equal(await input.getAttribute('placeholder'), 'Ask anything...');
+  await open(() => input.press('Enter'), 'https://claude.ai/new?q=github');
+  record('7 provider switch clears bookmark selection and only the chosen AI opens');
 
   await choose('chatgpt'); await fill('github'); await countIs(6);
   const pagesBeforeIme = context.pages().length;
@@ -144,7 +150,7 @@ try {
   record('Shift+Enter preserves newline and held Enter does not open duplicate tabs');
 
   const text = '中文 &?#=+% 😀\nsecond line';
-  for (const [id, base] of Object.entries({ chatgpt: 'https://chatgpt.com/?prompt=', claude: 'https://claude.ai/new?q=', grok: 'https://grok.com/?q=', google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=' })) {
+  for (const [id, base] of Object.entries({ chatgpt: 'https://chatgpt.com/?prompt=', claude: 'https://claude.ai/new?q=', grok: 'https://grok.com/?q=' })) {
     await choose(id); await fill(`  ${text}\n `);
     await open(() => send.click(), base + encodeURIComponent(text));
     const stored = await page.evaluate(() => chrome.storage.local.get(null));
@@ -153,25 +159,58 @@ try {
     assert.ok(!JSON.stringify(stored).includes(encodeURIComponent('second line')));
     assert.equal(new URL(stored['bytab.lastOpened'].url).search, '');
   }
-  record('all five provider URLs, trim, Chinese/special characters/newlines, no prompt stored');
+  record('three AI provider URLs, trim, Chinese/special characters/newlines, no prompt stored');
 
   await trigger.click();
   assert.equal(await page.locator('[data-provider="gemini"]').isDisabled(), false);
   assert.doesNotMatch(await page.locator('[data-provider="gemini"]').textContent(), /Coming Soon/);
   assert.equal(await page.getByRole('group', { name: 'AI Assistants', exact: true }).count(), 1);
   assert.equal(await page.getByRole('group', { name: 'Web Search', exact: true }).count(), 1);
-  await page.locator('[data-provider="bing"]').press('ArrowUp');
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.provider), 'google');
-  await page.locator('[data-provider="google"]').press('ArrowUp');
+  await page.locator('[data-provider="grok"]').press('End');
   assert.equal(await page.evaluate(() => document.activeElement.dataset.provider), 'gemini');
   await page.screenshot({ path: path.join(output, 'providers.png') });
   await page.keyboard.press('Enter');
   const second = await context.newPage(); await second.goto(extensionUrl);
-  await second.waitForFunction(() => document.querySelector('.model-label')?.textContent === 'Gemini');
+  const label = second.locator('.model-label');
+  assert.equal(await label.textContent(), 'Default Search');
   await choose('claude');
-  await second.waitForFunction(() => document.querySelector('.model-label')?.textContent === 'Claude');
+  assert.equal(await label.textContent(), 'Default Search');
   await second.close();
-  record('Gemini enabled and keyboard selectable, grouped menu, new-tab and live provider persistence');
+  record('Gemini enabled and keyboard selectable, grouped menu, new tabs default to web independently');
+
+  await choose('web-search');
+  await fill(`  ${text}  `);
+  await open(() => send.click(), search(text));
+  const snapshot = await page.evaluate(() => chrome.storage.local.get(null));
+  await page.evaluate(() => { window.__failSearch = true; });
+  const tabsBeforeFailure = context.pages().length;
+  const callsBeforeFailure = await page.evaluate(() => window.__promptTargets.length);
+  await input.press('Enter');
+  await page.getByText('Unable to open search results. Please try again.').waitFor();
+  assert.equal(context.pages().length, tabsBeforeFailure);
+  assert.equal(await page.evaluate(() => window.__promptTargets.length), callsBeforeFailure + 1);
+  assert.deepEqual(await page.evaluate(() => chrome.storage.local.get(null)), snapshot);
+  assert.ok(!JSON.stringify(snapshot).includes('second line'));
+  await page.evaluate(() => { window.__failSearch = false; });
+  await fill('  '); await input.press('Enter');
+  assert.equal(await page.evaluate(() => window.__promptTargets.length), callsBeforeFailure + 1);
+  record('search passes trimmed Unicode text, failure displays feedback without fallback, empty input is ignored');
+
+  const key = 'bytab.promptProvider';
+  for (const [stored, expected] of [['google', 'web-search'], ['bing', 'web-search'], ['claude', 'claude'],
+    [{ broken: true }, 'web-search'], [null, 'web-search'], [undefined, undefined]]) {
+    await page.evaluate(async ({ key, stored }) => {
+      if (stored === undefined) await chrome.storage.local.remove(key);
+      else await chrome.storage.local.set({ [key]: stored });
+    }, { key, stored });
+    await page.reload();
+    await input.waitFor();
+    await page.waitForFunction(async ({ key, expected }) => (await chrome.storage.local.get(key))[key] === expected, { key, expected });
+    assert.equal(await trigger.textContent().then(s => s.trim()), 'Default Search');
+    assert.deepEqual(await page.evaluate(() => chrome.storage.local.get(null)),
+      expected === undefined ? Object.fromEntries(Object.entries(snapshot).filter(([k]) => k !== key)) : { ...snapshot, [key]: expected });
+  }
+  record('legacy, valid AI, missing and corrupt provider preferences preserve unrelated storage');
 
   await fill('github'); await countIs(6); await input.press('ArrowDown');
   await page.evaluate(id => chrome.bookmarks.update(id, { title: 'Renamed', url: 'https://example.test/renamed' }), fixture.entries[3].id);
@@ -179,6 +218,7 @@ try {
   await page.evaluate(id => chrome.bookmarks.remove(id), fixture.entries[2].id);
   await page.waitForFunction(() => document.querySelector('#prompt-bookmarks strong')?.textContent === 'GitHub More 1');
   await fill('中文'); await countIs(1);
+  await open(() => options.first().click(), 'https://www.bing.com/');
   await fill('GITHUB.COM/URL-ONLY'); await countIs(1);
   await fill('unsafe'); await countIs(0);
   await fill('  '); await countIs(0); assert.equal(await send.isDisabled(), true);
@@ -221,10 +261,10 @@ try {
     await fill('github'); await countIs(6);
   }
   record('outside dismissal and responsive floating results without page overflow');
-  assert.deepEqual(await page.evaluate(() => chrome.runtime.getManifest().permissions.sort()), ['bookmarks', 'scripting', 'sessions', 'storage']);
+  assert.deepEqual(await page.evaluate(() => chrome.runtime.getManifest().permissions.sort()), ['bookmarks', 'scripting', 'search', 'sessions', 'storage']);
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, [], 'search and captured submissions make no external requests');
-  await writeFile(path.join(output, 'results.json'), JSON.stringify({ checks, errors, requests, note: 'chrome.tabs.create targets captured; real blank tabs opened to prevent external requests. Verifies navigation API URLs, not third-party page rendering/prefill.', testedAt: new Date().toISOString() }, null, 2));
+  await writeFile(path.join(output, 'results.json'), JSON.stringify({ checks, errors, requests, note: 'chrome.search.query and chrome.tabs.create arguments captured; real blank tabs opened to prevent external requests. Verifies navigation API URLs, not third-party page rendering/prefill.', testedAt: new Date().toISOString() }, null, 2));
   console.log(`Verified ${checks.length} groups. Results: ${output}`);
 } finally {
   await context.close();

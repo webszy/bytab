@@ -4,16 +4,15 @@ import chatgpt from '../../assets/providers/chatgpt.svg';
 import claude from '../../assets/providers/claude.svg';
 import grok from '../../assets/providers/grok.svg';
 import gemini from '../../assets/providers/gemini.svg';
-import bing from '../../assets/providers/bing.svg';
 import HomeIcon from './HomeIcon.vue';
 
 defineProps<{ icon: PromptProvider['icon'] }>();
-const logos = { chatgpt, claude, grok, gemini, bing };
+const logos = { chatgpt, claude, grok, gemini };
 </script>
 
 <template>
   <span class="model-avatar" :class="`model-avatar--${icon}`">
-    <HomeIcon v-if="icon === 'google'" name="google" class="provider-logo" />
+    <HomeIcon v-if="icon === 'search'" name="search" class="provider-logo" />
     <img v-else class="provider-logo" :src="logos[icon]" alt="" aria-hidden="true" draggable="false" />
   </span>
 </template>
@@ -22,6 +21,7 @@ const logos = { chatgpt, claude, grok, gemini, bing };
 .model-avatar {
   grid-template: 100% / 100%;
   background: transparent;
+  color: inherit;
   border-radius: 0;
 }
 .model-avatar .provider-logo { display: block; width: 18px; height: 18px; object-fit: contain; }

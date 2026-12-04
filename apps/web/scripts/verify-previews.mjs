@@ -96,7 +96,7 @@ try {
     data.setData('text/plain', 'pasted text');
     button.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
     return button.querySelector('.prompt-input').textContent;
-  }), 'Ask anything...');
+  }), 'Search bookmarks, the web, or ask AI...');
   assert.equal(await page.locator('.model-menu').count(), 0);
   assert.equal(page.url(), home);
   assert.equal(context.pages().length, 1);

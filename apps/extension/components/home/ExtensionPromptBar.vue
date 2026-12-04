@@ -9,7 +9,7 @@ import type { PromptService } from '../../utils/promptProviders';
 import PromptBar from './PromptBar.vue';
 
 defineProps<{ bookmarks: BookmarkSearchEntry[] }>();
-const { value: provider, loading, error, saveError, select } = usePromptProvider();
+const { value: provider, saveError, select } = usePromptProvider();
 const { busy: sending, feedback, send } = usePromptNavigation();
 const gemini = useGeminiHandoff();
 const { notice, recoveryPrompt } = gemini;
@@ -26,10 +26,9 @@ async function submit(service: PromptService, prompt: string) {
   <PromptBar
     enabled
     :provider="provider"
-    :provider-loading="loading"
     :bookmarks="bookmarks"
     :busy="busy"
-    :feedback="feedback || saveError || error"
+    :feedback="feedback || saveError"
     :open-bookmark-url="openWebsite"
     @update:provider="select"
     @clear-feedback="feedback = ''"

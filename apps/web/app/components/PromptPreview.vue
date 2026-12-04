@@ -14,13 +14,13 @@ defineEmits<{ toggle: [] }>();
     :open="open"
     :suppress="suppress"
     label="About the prompt bar in the Chrome extension"
-    description="Start a web search or quickly open your favorite AI tools from your new tab."
+    description="Search the web using your browser's default search engine, or jump directly into your favorite AI tools."
     @toggle="$emit('toggle')"
   >
     <span class="prompt-symbol" aria-hidden="true"><HomeIcon name="sparkle" /></span>
-    <span class="prompt-input">Ask anything...</span>
+    <span class="prompt-input">Search bookmarks, the web, or ask AI...</span>
     <span class="prompt-actions" aria-hidden="true">
-      <span class="model-trigger"><PromptProviderIcon icon="chatgpt" /><span class="model-label">ChatGPT</span></span>
+      <span class="model-trigger"><PromptProviderIcon icon="search" /><span class="model-label">Default Search</span></span>
       <span class="prompt-send"><HomeIcon name="send" /></span>
     </span>
   </PreviewTooltip>

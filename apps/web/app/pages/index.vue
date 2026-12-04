@@ -16,7 +16,7 @@ useHead(() => ({
           name: 'bytab',
           url: canonical.value,
           applicationCategory: 'BrowserApplication',
-          softwareVersion: '0.0.1',
+          softwareVersion: '0.0.2',
           operatingSystem: 'Google Chrome',
           description: 'A liquid glass new tab for Chrome bookmarks, shortcuts, and quick AI and search access.',
           ...(storeUrl ? { downloadUrl: storeUrl } : {}),

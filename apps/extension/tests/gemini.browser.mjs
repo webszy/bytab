@@ -20,7 +20,7 @@ try {
   const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
   assert.deepEqual(manifest.optional_host_permissions, [origin]);
   assert.equal(manifest.host_permissions, undefined);
-  assert.deepEqual(manifest.permissions.sort(), ['bookmarks', 'scripting', 'sessions', 'storage']);
+  assert.deepEqual(manifest.permissions.sort(), ['bookmarks', 'scripting', 'search', 'sessions', 'storage']);
   manifest.host_permissions = manifest.optional_host_permissions;
   delete manifest.optional_host_permissions;
   await writeFile(manifestFile, JSON.stringify(manifest));
@@ -71,9 +71,13 @@ try {
   await page.goto('chrome://newtab/');
   const input = page.locator('#home-prompt-input');
   const submit = page.locator('.prompt-send');
-  await page.getByRole('button', { name: 'Select provider' }).click();
-  await page.locator('[data-provider="gemini"]').click();
-  await input.fill(prompt);
+  async function selectGemini() {
+    assert.equal(await page.locator('.model-label').textContent(), 'Default Search');
+    await page.getByRole('button', { name: 'Select provider' }).click();
+    await page.locator('[data-provider="gemini"]').click();
+    await input.fill(prompt);
+  }
+  await selectGemini();
 
   async function submitAndCheckEditor(click) {
     const next = context.waitForEvent('page');
@@ -102,14 +106,14 @@ try {
     console.log('PASS first grant through Enter with active gesture, delayed editor and one tab');
     await page.evaluate(() => sessionStorage.setItem('granted', 'yes'));
     await page.reload();
-    await input.fill(prompt);
+    await selectGemini();
     await submitAndCheckEditor(true);
     assert.deepEqual(await page.evaluate(() => geminiTest.requests), []);
     console.log('PASS pre-granted through blue button with no permission request');
 
     await page.evaluate(() => sessionStorage.removeItem('granted'));
     await page.reload();
-    await input.fill(prompt);
+    await selectGemini();
     await page.evaluate(() => { geminiTest.allow = false; });
     await submit.click();
     const copied = page.getByText('Prompt copied!', { exact: false });

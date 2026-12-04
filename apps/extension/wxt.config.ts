@@ -8,7 +8,7 @@ export default defineConfig({
   manifest: {
     name: 'bytab',
     description: 'A clean new tab for your bookmarks.',
-    version: '0.0.1',
+    version: '0.0.2',
     action: {
       default_icon: {
         16: 'icon-16.png',
@@ -16,7 +16,7 @@ export default defineConfig({
         48: 'icon-48.png',
       },
     },
-    permissions: ['bookmarks', 'storage', 'sessions', 'scripting'],
+    permissions: ['bookmarks', 'storage', 'sessions', 'scripting', 'search'],
     optional_host_permissions: ['https://gemini.google.com/*'],
   },
 });

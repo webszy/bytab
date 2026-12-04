@@ -1,10 +1,9 @@
 export const promptProviders = [
+  { id: 'web-search', label: 'Default Search', icon: 'search', group: 'Web Search', enabled: true, home: null, target: null },
   { id: 'chatgpt', label: 'ChatGPT', icon: 'chatgpt', group: 'AI Assistants', enabled: true, home: 'https://chatgpt.com/', target: 'https://chatgpt.com/?prompt=' },
   { id: 'claude', label: 'Claude', icon: 'claude', group: 'AI Assistants', enabled: true, home: 'https://claude.ai/', target: 'https://claude.ai/new?q=' },
   { id: 'grok', label: 'Grok', icon: 'grok', group: 'AI Assistants', enabled: true, home: 'https://grok.com/', target: 'https://grok.com/?q=' },
   { id: 'gemini', label: 'Gemini', icon: 'gemini', group: 'AI Assistants', enabled: true, home: 'https://gemini.google.com/app', target: null },
-  { id: 'google', label: 'Google', icon: 'google', group: 'Web Search', enabled: true, home: 'https://www.google.com/', target: 'https://www.google.com/search?q=' },
-  { id: 'bing', label: 'Bing', icon: 'bing', group: 'Web Search', enabled: true, home: 'https://www.bing.com/', target: 'https://www.bing.com/search?q=' },
 ] as const;
 
 export type PromptProvider = typeof promptProviders[number];
@@ -12,7 +11,7 @@ export type PromptService = PromptProvider['id'];
 
 export function parsePromptProvider(value: unknown): PromptService {
   const provider = promptProviders.find(item => item.id === value);
-  return provider?.enabled ? provider.id : 'chatgpt';
+  return provider?.enabled ? provider.id : 'web-search';
 }
 
 export function promptDestination(service: unknown, prompt: string) {

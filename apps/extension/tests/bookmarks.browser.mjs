@@ -78,7 +78,7 @@ try {
   });
   await countIs(fixture.count);
   const manifestPermissions = await page.evaluate(() => chrome.runtime.getManifest().permissions);
-  assert.deepEqual(manifestPermissions.sort(), ['bookmarks', 'scripting', 'sessions', 'storage']);
+  assert.deepEqual(manifestPermissions.sort(), ['bookmarks', 'scripting', 'search', 'sessions', 'storage']);
   // Recent Chromium versions also report the implicit New Tab override grant.
   assert.ok(fixture.permission.permissions.every(permission => manifestPermissions.includes(permission) || permission === 'newTabPageOverride'));
   await category('Development').waitFor();

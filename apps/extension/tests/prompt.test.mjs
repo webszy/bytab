@@ -9,7 +9,6 @@ test('provider allowlist builds exact encoded destinations and keeps Gemini prom
   const text = '中文 prompt\nline 2 &?#=+% 😀';
   const bases = {
     chatgpt: 'https://chatgpt.com/?prompt=', claude: 'https://claude.ai/new?q=', grok: 'https://grok.com/?q=',
-    google: 'https://www.google.com/search?q=', bing: 'https://www.bing.com/search?q=',
   };
   for (const [id, base] of Object.entries(bases)) {
     assert.equal(promptDestination(id, `  ${text}\n `).url, base + encodeURIComponent(text));
@@ -18,11 +17,11 @@ test('provider allowlist builds exact encoded destinations and keeps Gemini prom
   }
   assert.equal(parsePromptProvider('gemini'), 'gemini');
   assert.equal(promptDestination('gemini', text), null);
-  for (const id of ['bookmarks', 'https://evil.example', '__proto__', undefined, {}]) {
+  for (const id of ['google', 'bing', 'web-search', 'bookmarks', 'https://evil.example', '__proto__', undefined, {}]) {
     assert.equal(promptDestination(id, text), null);
-    assert.equal(parsePromptProvider(id), 'chatgpt');
+    assert.equal(parsePromptProvider(id), 'web-search');
   }
-  assert.equal(promptProviders.length, 6);
+  assert.equal(promptProviders.length, 5);
 });
 
 test('bookmark ranking is exact, prefix, title contains, URL contains; ties retain native order', () => {
