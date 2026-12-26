@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.3 — Unreleased
+
+- Restored the full extension name “bytab — Liquid Glass New Tab & Bookmarks”.
+
 ## v0.0.2 — Policy Compliance Update
 
 - Web searches open in a new tab using Chrome's current default search engine.

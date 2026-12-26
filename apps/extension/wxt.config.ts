@@ -6,9 +6,9 @@ export default defineConfig({
   modules: ['@wxt-dev/module-vue'],
   manifestVersion: 3,
   manifest: {
-    name: 'bytab',
+    name: 'bytab — Liquid Glass New Tab & Bookmarks',
     description: 'A clean new tab for your bookmarks.',
-    version: '0.0.2',
+    version: '0.0.3',
     action: {
       default_icon: {
         16: 'icon-16.png',

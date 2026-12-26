@@ -116,7 +116,7 @@ pnpm --filter ./apps/web typecheck
 
 - 扩展生产目录：`apps/extension/dist/chrome-mv3/`。
 - 扩展开发目录：`apps/extension/dist/chrome-mv3-dev/`。
-- 扩展 ZIP：`apps/extension/dist/bytabextension-0.0.2-chrome.zip`，名称由 WXT 根据 Package 名和扩展版本自动生成。
+- 扩展 ZIP：`apps/extension/dist/bytabextension-0.0.3-chrome.zip`，名称由 WXT 根据 Package 名和扩展版本自动生成。
 - 官网生产目录：`apps/web/.output/`。当前使用 Nuxt 默认生产构建，可通过 `pnpm --filter ./apps/web preview` 本地预览。
 
 `node_modules/`、WXT 的 `.wxt/`、Nuxt 的 `.nuxt/`、扩展 `dist/` 和官网 `.output/` 均为生成文件，不能提交。环境变量、本地浏览器配置和 Cloudflare `.wrangler/` 也由根 `.gitignore` 排除。
